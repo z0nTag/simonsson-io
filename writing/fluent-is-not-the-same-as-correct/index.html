@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluent is not the same as correct — Jonas Simonsson</title>
+<meta name="description" content="A language model optimises for confidence, which is a property of the writing. Correctness is a property of the world. Checking the difference is the job now.">
+<meta property="og:title" content="Fluent is not the same as correct">
+<meta property="og:description" content="Confidence is a property of the writing. Correctness is a property of the world. The model is very good at one of them.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://simonsson.io/writing/fluent-is-not-the-same-as-correct">
+<meta property="og:image" content="https://simonsson.io/og-fluent-is-not-the-same-as-correct.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Spline+Sans+Mono:wght@400;500&family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#11100e;--bg-soft:#17150f;--ink:#ece7dc;--ink-dim:#a39c8c;
+    --ink-faint:#6f6a5d;--line:#2c2a23;--accent:#c5703f;--measure:64ch;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:"Inter Tight",sans-serif;
+    font-size:18px;line-height:1.7;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:980px;margin:0 auto;padding:0 32px}
+  header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;
+    background:rgba(17,16,14,.82);backdrop-filter:blur(10px)}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .mark{font-family:"Spline Sans Mono",monospace;font-size:14px;letter-spacing:.04em;color:var(--ink)}
+  .mark span{color:var(--accent)}
+  nav ul{display:flex;gap:30px;list-style:none}
+  nav a{font-family:"Spline Sans Mono",monospace;font-size:13px;letter-spacing:.02em;
+    color:var(--ink-dim);transition:color .2s}
+  nav a:hover{color:var(--ink)}
+  .article{max-width:var(--measure);margin:0 auto;padding:0 32px}
+  .head{padding:88px 0 0}
+  .tag{font-family:"Spline Sans Mono",monospace;font-size:12.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:26px}
+  h1{font-family:"Fraunces",serif;font-weight:400;font-size:clamp(2.2rem,5vw,3.3rem);
+    line-height:1.1;letter-spacing:-.015em;margin-bottom:28px}
+  .meta{font-family:"Spline Sans Mono",monospace;font-size:12.5px;color:var(--ink-faint);
+    letter-spacing:.02em;padding-bottom:44px;border-bottom:1px solid var(--line);margin-bottom:52px}
+  .article p{font-size:1.16rem;line-height:1.74;margin-bottom:28px;color:var(--ink)}
+  .article p.lede{font-size:1.34rem;line-height:1.55;color:var(--ink);font-family:"Fraunces",serif;
+    font-weight:400;margin-bottom:40px}
+  .article h2{font-family:"Fraunces",serif;font-weight:500;font-size:1.7rem;line-height:1.2;
+    letter-spacing:-.01em;margin:56px 0 22px}
+  .article strong{font-weight:500}
+  .article em{font-style:italic;color:var(--ink-dim)}
+  .article blockquote{border-left:2px solid var(--accent);padding-left:26px;margin:40px 0;
+    font-family:"Fraunces",serif;font-size:1.4rem;line-height:1.4;color:var(--ink)}
+  .end{margin:64px 0 0;padding-top:40px;border-top:1px solid var(--line);
+    font-family:"Spline Sans Mono",monospace;font-size:13px;color:var(--ink-faint)}
+  .end a{color:var(--ink-dim);border-bottom:1px solid var(--line);transition:all .2s}
+  .end a:hover{color:var(--accent);border-color:var(--accent)}
+  footer{border-top:1px solid var(--line);padding:56px 0 72px;margin-top:80px}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;align-items:flex-end}
+  .foot .name{font-family:"Fraunces",serif;font-size:1.5rem}
+  .foot .m{font-family:"Spline Sans Mono",monospace;font-size:12.5px;color:var(--ink-faint);line-height:1.9}
+  .foot a.link{color:var(--ink-dim);border-bottom:1px solid var(--line);transition:all .2s}
+  .foot a.link:hover{color:var(--accent);border-color:var(--accent)}
+  @media(max-width:680px){
+    body{font-size:17px}.wrap{padding:0 22px}.article{padding:0 22px}nav ul{gap:18px}nav a{font-size:12px}
+    .head{padding:60px 0 0}.article p{font-size:1.1rem}.foot{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a href="/" class="mark">jonas<span>.</span>simonsson</a>
+    <nav>
+      <ul>
+        <li><a href="/writing">Writing</a></li>
+        <li><a href="/about">About</a></li>
+        <li><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">LinkedIn</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="article head">
+    <div class="tag">AI and data-driven operations</div>
+    <h1>Fluent is not the same as correct</h1>
+    <div class="meta">Jonas Simonsson</div>
+  </div>
+
+  <article class="article">
+    <p class="lede">Someone handed me a recommendation a while ago that was better written than most things people spend a week on. Clear argument. Clean structure. The kind of document you read and feel your shoulders drop a little, because finally, someone has done the thinking. At the centre of it sat a single number, the kind that decides real spend and is hard to walk back once it lands in a slide in front of the people who sign things.</p>
+
+    <p>The number was wrong. Not rounded wrong, not optimistic. Invented. It had the shape of a figure that came from somewhere, and it came from nowhere. The part that stayed with me is that nothing in how it was presented gave that away. The confidence was identical to the confidence a real number would have carried.</p>
+
+    <h2>Fluency used to be a signal</h2>
+
+    <p>For most of my career, a precise figure was a proxy for effort. If someone wrote a specific number into a document, you assumed a person had sat with the inputs, made assumptions they could name, and could defend the result if you pushed. The precision was a tell. It meant work had happened upstream of the sentence.</p>
+
+    <p>That proxy is broken now. A figure can be specific, well formatted, and completely fabricated, all at once, and produced in seconds. The cues most of us evolved to trust are fluency, structure, a confident tone. They now fire just as readily on output that has nothing underneath it. The surface and the substance have come apart, and we are still reading the surface.</p>
+
+    <h2>Confidence and correctness are different properties</h2>
+
+    <p>This is the whole thing, so it is worth saying plainly. Confidence is a property of the writing. Correctness is a property of the world. They are not the same measurement, and they are not even taken with the same instrument.</p>
+
+    <blockquote>Confidence is a property of the writing. Correctness is a property of the world. The model is very good at one of them.</blockquote>
+
+    <p>A language model optimises for the first. It is built to produce text that reads as though a competent person wrote it, and it is extremely good at that. Whether the claim matches reality is a separate question the fluency cannot answer, and the better the writing gets, the easier it is to forget there were ever two questions.</p>
+
+    <h2>Being directionally right is the dangerous part</h2>
+
+    <p>The uncomfortable version of this is that the recommendation is often not even wrong. It points the right way. The strategy is sound, the framing is reasonable, the conclusion is one you might have reached yourself. That is worse, not better, because being right about the direction earns a trust the specific numbers have done nothing to deserve. You nod along with the argument, and the fabricated figure rides in on the back of it.</p>
+
+    <h2>The job did not disappear. It moved.</h2>
+
+    <p>Here is where I have landed. The model can generate the analysis. It cannot be accountable for it. Accountability is a human function, and it needs something the model does not have, the ability to look at a claim and independently check the foundation underneath it. To know a number is wrong because you understand, at least roughly, how that kind of number is built and what it should look like when it is right.</p>
+
+    <p>That is the work. It did not get automated away. It got more important, because there is now far more confident output to check and the same number of hours to check it in.</p>
+
+    <h2>Range stopped being the lesser profile</h2>
+
+    <p>Look at what the checking actually requires. To catch a fabricated number you have to know how that kind of number is built, what it should look like when it is right, and how it is supposed to behave inside the system it claims to belong to. A specialist has that understanding inside one lane and nowhere else. Confident fabrication does not respect lanes. It lands across infrastructure, data, cloud, security, operations, and the management decisions sitting on top of all of them, anywhere a question was asked and a fluent answer was accepted.</p>
+
+    <p>So the scarce competence is not depth in one place. It is the ability to judge across places, to carry enough of how each kind of claim behaves that you notice when one does not fit, in more than one domain at once. For years that profile was treated as the lesser one. Depth was the prestige path, and breadth was what you called someone politely when they had not committed. The tooling quietly inverted that. Producing the analysis is no longer the work, because a model does it in seconds. Checking it is the work, and checking it across a wide range is rare.</p>
+
+    <p>I should be honest that this is a convenient conclusion for someone in my position to reach, which is exactly why it has to meet the same test as everything else here. The claim is not that breadth feels valuable. It is narrower and more checkable than that. Accountability has a mechanism, the mechanism is independent verification, and verification has a reach limited by what the person doing it actually understands. If that holds, breadth is not a trait to be flattered. It is simply how far the checking can extend.</p>
+
+    <h2>The test</h2>
+
+    <p>Take the last AI-assisted recommendation you acted on. Find its single most important number. Now say where it came from. Not where it could have come from, not where it plausibly came from. The actual input that produced it.</p>
+
+    <p>If you can trace it to ground, you had a recommendation, and the tool did you a real service. If you cannot, you had a very well written guess, and what you acted on was how sure it sounded.</p>
+
+    <p>AI did not remove the need to check the numbers. It made checking them the job. The draft arrives at speed now. The reading of it is still yours.</p>
+
+    <div class="end">
+      Written by Jonas Simonsson. &nbsp; <a href="/writing">More writing</a> &nbsp; <a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">Connect on LinkedIn</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="name">Jonas Simonsson</div>
+      <div class="m">IT Architect</div>
+    </div>
+    <div class="m">
+      <a href="/writing" class="link">Writing</a> &nbsp; <a href="/about" class="link">About</a> &nbsp; <a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener" class="link">LinkedIn</a><br>
+      simonsson.io
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

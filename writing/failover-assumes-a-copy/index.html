@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Failover assumes a copy — Jonas Simonsson</title>
+<meta name="description" content="Every failover plan assumes the backup is equivalent to the primary. Networks make that assumption true. A backup model never is, and that changes what redundancy means.">
+<meta property="og:title" content="Failover assumes a copy">
+<meta property="og:description" content="Model failover is design diversity, not replication. Most teams manage it as if it were a copy. It is not.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://simonsson.io/writing/failover-assumes-a-copy">
+<meta property="og:image" content="https://simonsson.io/og-failover-assumes-a-copy.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   simonsson.io  -  shared stylesheet
+   Identity: "instrument panel". Mono-forward, cool, sharp.
+   Grounded in the network-ops / monitoring world.
+
+     type   JetBrains Mono  -> headings, labels, UI, data
+            IBM Plex Sans   -> running prose only
+     signature  .field      -> datasheet leader-line labels
+
+   Retune the whole site by changing one value: --accent.
+   ============================================================ */
+
+:root{
+  --bg:#0c0f14;        /* cool slate-black, not warm, not pure black */
+  --bg-soft:#11151c;
+  --ink:#d7dde4;        /* cool light grey */
+  --ink-dim:#7e8995;
+  --ink-faint:#4c555f;
+  --line:#1c222b;       /* cool hairline */
+  --accent:#4fb6c2;     /* muted teal-cyan. swap for #5db98a green or #d9a23f amber */
+  --accent-bright:#6fcdd8;
+  --fail:#d9685c;
+  --measure:64ch;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --sans:"IBM Plex Sans",system-ui,sans-serif;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:18px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1040px;margin:0 auto;padding:0 32px}
+
+/* ---- header ------------------------------------------------ */
+header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;
+  background:rgba(12,15,20,.85);backdrop-filter:blur(10px)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:68px}
+.mark{font-family:var(--mono);font-size:14px;letter-spacing:.02em;color:var(--ink)}
+.cursor{display:inline-block;width:.62em;height:1.05em;background:var(--accent);
+  margin-left:.18em;transform:translateY(.16em);animation:blink 1.1s step-end infinite}
+nav ul{display:flex;gap:28px;list-style:none}
+nav a{font-family:var(--mono);font-size:13px;letter-spacing:.02em;color:var(--ink-dim);transition:color .15s}
+nav a:hover,nav a.current{color:var(--accent)}
+
+/* ---- field: signature leader-line label -------------------- */
+.field{display:flex;align-items:center;gap:18px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-faint);margin-bottom:44px}
+.field .k{color:var(--accent);white-space:nowrap}
+.field .rule{flex:1;height:1px;background:var(--line)}
+.field .v{color:var(--ink-dim);white-space:nowrap}
+
+/* ---- shared section + page scaffolding --------------------- */
+section{padding:80px 0;border-top:1px solid var(--line)}
+.page{padding:96px 0 40px}
+.ptitle{font-family:var(--mono);font-weight:500;
+  font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.14;letter-spacing:-.01em;
+  max-width:18ch;margin-bottom:24px}
+.pintro{font-family:var(--sans);font-size:1.12rem;line-height:1.64;
+  color:var(--ink-dim);max-width:56ch;margin-bottom:64px}
+
+/* ---- hero (home) ------------------------------------------- */
+.hero{padding:104px 0 92px}
+.hero h1{font-family:var(--mono);font-weight:500;
+  font-size:clamp(2rem,5vw,3.35rem);line-height:1.16;letter-spacing:-.01em;
+  max-width:21ch;margin-bottom:34px}
+.hero h1 b{color:var(--accent);font-weight:700}
+.lede{font-family:var(--sans);font-size:1.18rem;line-height:1.62;
+  color:var(--ink-dim);max-width:56ch;margin-bottom:40px}
+.go{font-family:var(--mono);font-size:13.5px;letter-spacing:.04em;
+  color:var(--accent);border:1px solid var(--line);padding:13px 20px;
+  display:inline-block;transition:border-color .15s,color .15s,background .15s}
+.go:hover{border-color:var(--accent);color:var(--accent-bright);background:var(--bg-soft)}
+
+/* ---- core statement (home) --------------------------------- */
+.statement p.lead{font-family:var(--mono);font-weight:500;
+  font-size:clamp(1.35rem,2.8vw,1.95rem);line-height:1.4;letter-spacing:-.005em;
+  max-width:26ch;color:var(--ink)}
+.statement p.lead b{color:var(--accent);font-weight:700}
+.statement p.sub{font-family:var(--sans);font-size:1.05rem;line-height:1.7;
+  color:var(--ink-dim);max-width:var(--measure);margin-top:30px}
+
+/* ---- featured essay (home) --------------------------------- */
+.feat a.title{font-family:var(--mono);font-weight:500;
+  font-size:clamp(1.5rem,3.4vw,2.2rem);line-height:1.2;letter-spacing:-.01em;
+  display:block;margin-bottom:18px;transition:color .15s}
+.feat a.title:hover{color:var(--accent)}
+.feat .ln{font-family:var(--mono);font-size:12px;letter-spacing:.06em;
+  color:var(--ink-faint);text-transform:uppercase;margin-bottom:20px}
+.feat p{font-family:var(--sans);font-size:1.1rem;line-height:1.66;
+  color:var(--ink-dim);max-width:60ch;margin-bottom:22px}
+.feat .more{font-family:var(--mono);font-size:13px;color:var(--accent)}
+
+/* ---- writing rows (home + writing index) ------------------- */
+.rows{border-top:1px solid var(--line)}
+.row{display:block;padding:28px 0;border-bottom:1px solid var(--line);
+  border-left:2px solid transparent;transition:border-left-color .15s,padding-left .15s}
+.row:hover{border-left-color:var(--accent);padding-left:16px}
+.row .ln{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px}
+.ln .sep{color:var(--line);margin:0 9px}
+.row h3{font-family:var(--mono);font-weight:500;font-size:1.25rem;
+  line-height:1.25;letter-spacing:-.005em;color:var(--ink);transition:color .15s;margin-bottom:12px}
+.row:hover h3{color:var(--accent)}
+.row .desc{font-family:var(--sans);font-size:1.02rem;line-height:1.6;
+  color:var(--ink-dim);max-width:60ch}
+
+/* ---- positions (home) -------------------------------------- */
+.pos p.intro{font-family:var(--sans);font-size:1.08rem;line-height:1.7;
+  color:var(--ink-dim);max-width:var(--measure);margin-bottom:30px}
+.pos ul{list-style:none;max-width:74ch}
+.pos li{font-family:var(--sans);font-size:1.06rem;line-height:1.55;color:var(--ink);
+  padding:16px 0 16px 26px;border-bottom:1px solid var(--line);position:relative}
+.pos li:last-child{border-bottom:none}
+.pos li::before{content:"//";position:absolute;left:0;top:18px;
+  font-family:var(--mono);font-size:.8em;color:var(--accent)}
+
+/* ---- about page -------------------------------------------- */
+.portrait{width:100%;max-width:330px;aspect-ratio:4/5;object-fit:cover;
+  border:1px solid var(--line);filter:grayscale(.2) contrast(1.02);
+  background:var(--bg-soft);display:block;margin:0 0 10px}
+.portrait-cap{font-family:var(--mono);font-size:12px;color:var(--ink-faint);
+  letter-spacing:.04em;margin-bottom:50px}
+.body p{font-family:var(--sans);font-size:1.12rem;line-height:1.72;
+  color:var(--ink);max-width:var(--measure);margin-bottom:26px}
+.body p.dim{color:var(--ink-dim)}
+.body strong{font-weight:600;color:var(--ink)}
+.divider{height:1px;background:var(--line);margin:60px 0;max-width:var(--measure)}
+.interests{max-width:var(--measure)}
+.interests p{font-family:var(--sans);font-size:1.06rem;color:var(--ink-dim);line-height:1.7}
+
+/* ---- article ----------------------------------------------- */
+.article{max-width:var(--measure);margin:0 auto;padding:0 32px}
+.ahead{padding:84px 0 0}
+.article h1{font-family:var(--mono);font-weight:500;
+  font-size:clamp(1.9rem,4.4vw,2.95rem);line-height:1.16;letter-spacing:-.015em;margin-bottom:26px}
+.ameta{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink-faint);
+  padding-bottom:40px;border-bottom:1px solid var(--line);margin-bottom:48px}
+.ameta .sep{color:var(--line);margin:0 10px}
+.article p{font-family:var(--sans);font-size:1.15rem;line-height:1.76;
+  margin-bottom:26px;color:var(--ink)}
+.article p.dek{font-family:var(--mono);font-weight:400;font-size:1.04rem;line-height:1.7;
+  color:var(--ink-dim);border-left:2px solid var(--accent);padding-left:22px;margin-bottom:40px}
+.article h2{font-family:var(--mono);font-weight:500;font-size:1.4rem;line-height:1.25;
+  letter-spacing:-.005em;color:var(--ink);margin:54px 0 22px}
+.article h2.test::before{content:"// ";color:var(--accent)}
+.article ul{list-style:none;max-width:60ch;margin:6px 0 30px}
+.article li{font-family:var(--sans);font-size:1.1rem;line-height:1.5;color:var(--ink);
+  padding:13px 0 13px 26px;border-bottom:1px solid var(--line);position:relative}
+.article li:last-child{border-bottom:none}
+.article li::before{content:"\203a";position:absolute;left:2px;top:13px;
+  font-family:var(--mono);color:var(--accent)}
+.article strong{font-weight:600}
+.article em{font-style:italic;color:var(--ink-dim)}
+.article blockquote{font-family:var(--mono);font-weight:500;font-size:1.28rem;line-height:1.45;
+  color:var(--ink);border-left:2px solid var(--accent);padding-left:24px;margin:38px 0}
+.end{margin:60px 0 0;padding-top:38px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.end a{color:var(--ink-dim);transition:color .15s}
+.end a:hover{color:var(--accent)}
+.end .sep{color:var(--line);margin:0 8px}
+
+/* ---- footer / colophon ------------------------------------- */
+footer{border-top:1px solid var(--line);padding:52px 0 68px;margin-top:80px}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:28px}
+.foot .name{font-family:var(--mono);font-size:1.05rem;color:var(--ink);margin-bottom:6px}
+.foot .role{font-family:var(--mono);font-size:12px;color:var(--ink-faint);letter-spacing:.04em}
+.foot .col{font-family:var(--mono);font-size:12px;color:var(--ink-faint);line-height:1.95;text-align:right}
+.foot .col a{color:var(--ink-dim);transition:color .15s}
+.foot .col a:hover{color:var(--accent)}
+.foot .col .sep{color:var(--line);margin:0 6px}
+
+/* ---- motion ------------------------------------------------ */
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none};html{scroll-behavior:auto}}
+
+/* ---- responsive -------------------------------------------- */
+@media(max-width:680px){
+  body{font-size:17px}
+  .wrap{padding:0 22px}
+  .article{padding:0 22px}
+  nav ul{gap:16px}
+  nav a{font-size:12px}
+  .hero{padding:68px 0 60px}
+  section{padding:58px 0}
+  .page{padding:64px 0 24px}
+  .field{margin-bottom:34px;font-size:11px;gap:12px}
+  .ahead{padding:58px 0 0}
+  .article p{font-size:1.08rem}
+  footer{margin-top:60px}
+  .foot{flex-direction:column}
+  .foot .col{text-align:left}
+}
+
+
+  /* --- fallback-test widget (page-specific) --- */
+  .tool{max-width:100%;margin-top:8px}
+  .step{margin-bottom:40px}
+  .step-label{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:18px}
+  .step-label b{color:var(--accent);font-weight:500}
+  .names{display:flex;gap:18px;flex-wrap:wrap}
+  .names label{flex:1;min-width:220px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);display:block}
+  .names input{width:100%;margin-top:10px;background:var(--bg-soft);border:1px solid var(--line);color:var(--ink);font-family:var(--sans);font-size:1rem;padding:13px 15px;border-radius:0;outline:none;transition:border-color .15s}
+  .names input:focus{border-color:var(--accent)}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+  .opt{background:var(--bg);color:var(--ink-dim);font-family:var(--sans);font-size:1rem;text-align:left;padding:20px;cursor:pointer;transition:background .15s,color .15s;border:none;border-left:2px solid transparent}
+  .opt .ot{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:8px}
+  .opt:hover{background:var(--bg-soft);color:var(--ink)}
+  .opt.sel{background:var(--bg-soft);color:var(--ink);border-left-color:var(--accent)}
+  .opt.sel .ot{color:var(--accent)}
+  .qrow{display:none}
+  .qrow.show{display:block}
+  .q{font-family:var(--sans);font-size:1.12rem;color:var(--ink);margin-bottom:18px;max-width:54ch}
+  .yn{display:flex;gap:14px}
+  .yn button{font-family:var(--mono);font-size:13px;letter-spacing:.04em;color:var(--ink-dim);background:transparent;border:1px solid var(--line);padding:12px 26px;cursor:pointer;border-radius:0;transition:border-color .15s,color .15s,background .15s}
+  .yn button:hover{border-color:var(--ink-faint);color:var(--ink)}
+  .yn button.sel{border-color:var(--accent);color:var(--accent);background:var(--bg-soft)}
+  .verdict{display:none;margin-top:8px;border:1px solid var(--line);border-left:3px solid var(--accent);background:var(--bg-soft);padding:28px 30px}
+  .verdict.show{display:block}
+  .verdict.fail{border-left-color:var(--fail)}
+  .verdict .vhead{font-family:var(--mono);font-weight:700;font-size:1.4rem;letter-spacing:-.01em;color:var(--accent);margin-bottom:12px}
+  .verdict.fail .vhead{color:var(--fail)}
+  .verdict .vsub{font-family:var(--sans);font-size:1.08rem;color:var(--ink);margin-bottom:16px}
+  .verdict .vbody{font-family:var(--sans);font-size:1.02rem;color:var(--ink-dim);line-height:1.66;max-width:58ch}
+  .verdict .vnext{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink-faint);line-height:1.9}
+  .verdict .vnext b{color:var(--ink-dim);font-weight:500}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a href="/" class="mark">jonas.simonsson<span class="cursor"></span></a>
+    <nav>
+      <ul>
+        <li><a href="/writing" class="current">writing</a></li>
+        <li><a href="/about">about</a></li>
+        <li><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">linkedin</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="article ahead">
+    <div class="field">
+      <span class="k">essay</span><span class="rule"></span><span class="v">AI and data-driven operations</span>
+    </div>
+    <h1>Failover assumes a copy</h1>
+    <!-- FILL IN real publish date and reading time (~850 words, about 4 min) -->
+    <div class="ameta">Jonas Simonsson<span class="sep">/</span>[date]<span class="sep">/</span>[N min]</div>
+  </div>
+
+  <article class="article">
+    <p class="dek">Every failover plan rests on an assumption you never notice until it breaks. The backup is equivalent to the primary. Networks honour that assumption. Models do not, and they fail it in two different ways. One is obvious once you see it. The other is the one that will actually hurt you.</p>
+
+    <p>In networking we spend real effort making the assumption true. A redundant path carries the same packets as the primary. When it takes over, nothing downstream can tell. That is the entire point. You design the backup to be indistinguishable, you probe it to confirm it stays that way, and a clean cutover is one nobody notices. Equivalence is not a nice property of the design. Equivalence is the product.</p>
+
+    <h2>Two kinds of redundancy</h2>
+
+    <p>Reliability engineering has always had two answers to a single failure, and they are not the same answer.</p>
+
+    <p>The first is replication. You run identical copies. They protect you against random, independent faults, a power supply that dies, a link that is cut. They do not protect you against a fault in the design itself, because the flaw sits in every copy at once. Engineers have a name for that. Common-mode failure. It is the exact failure replication cannot touch.</p>
+
+    <p>The second is design diversity. You build deliberately different implementations of the same job, hoping they do not share the same flaws. Avionics and nuclear protection systems have leaned on dissimilar implementations for decades, precisely because identical copies share identical blind spots.</p>
+
+    <p>A backup network path is replication. It is meant to be a copy. A backup model cannot be. It refuses different requests, formats output differently, and reasons its way to different answers. Whether you intended it or not, model failover is design diversity, not replication. The trouble is that almost everyone is managing it with a replication mindset, expecting an invisible cutover from something that was never a copy.</p>
+
+    <h2>The difference leaks upward</h2>
+
+    <p>That is the first violation, and it is the visible one.</p>
+
+    <p>Because a backup model behaves differently, the change does not stay in the infrastructure layer where you put it. It travels all the way up. Prompts tuned for one model now hit another. A parser that expected one shape gets another. Output calibrated against one set of refusals meets a different set. Users who were talking to one correspondent now talk to someone else with a different voice. None of that was visible at the layer where you made the swap.</p>
+
+    <p>A network cutover is silent. A model cutover is a product change, shipped mid-incident, with no review, at the worst possible time. You did not restore service. You replaced the thing under the service and hoped no one downstream would mind.</p>
+
+    <h2>Diversity is not independence</h2>
+
+    <p>Here is the second violation, and it is the one the design-diversity tradition already warned us about.</p>
+
+    <p>The whole appeal of diversity is independence. Different implementations, different faults, so whatever takes one down leaves the other standing. In 1986 Knight and Leveson tested that assumption directly. They had independent teams build the same program, and the versions failed together far more often than independence would predict. The reason was simple and unwelcome. The hard cases are a property of the problem, not of the implementation. Different builders still trip on the same hard inputs.</p>
+
+    <p>Frontier models are that result at scale. They are trained on overlapping data with similar methods, so they share blind spots and they share classes of jailbreak. The thing one frontier model finds hard, the next one tends to find hard too. Swap one for another and the behaviour changes completely, which feels like independence. It is not.</p>
+
+    <p>Fable is the live example. According to the Wall Street Journal, Amazon researchers flagged a jailbreak to the US government. Anthropic disputes how serious it was. For redundancy it does not matter who is right. What took the model offline was not a serving fault you could fail away from. It was an export-control directive, and it pulled Fable and its sibling Mythos down together, the same model class, on one order, at the same instant.</p>
+
+    <p>The rest of the lineup stayed up, so a same-vendor fallback happened to work. That was the shape of this particular order, not a guarantee. The thing to design around is the reach, not the outcome. An authority that can take two models on one letter can take the next one beside them, and brand does nothing to stop it.</p>
+
+    <blockquote>You bought a second path and ran it through the same trench. It looks different, and it dies together.</blockquote>
+
+    <h2>Diversify the axis that actually fails</h2>
+
+    <p>This is the part worth designing for, because it is where most fallbacks are quietly wrong.</p>
+
+    <p>Independence does not come from variety you can see. It comes from varying the dimension that actually takes you down. If your real exposure is regulatory, a behaviourally similar model in a different jurisdiction buys you more than an exotic model that shares your primary's jurisdiction. If your real exposure is a shared blind spot or a shared class of jailbreak, then a different vendor logo over the same kind of model buys you almost nothing, and you need genuine architectural difference instead.</p>
+
+    <p>Most teams diversify on brand. Brand is the axis that buys the least. Match the diversity to the failure you are actually exposed to, or you are paying for independence you do not have.</p>
+
+    <h2 class="test">The test</h2>
+
+    <p>So before you call anything a fallback, run the test, and make it sharp. Name your backup model. Name the most likely reason your primary disappears. Then check whether that same reason takes your backup with it. If it does, you have not built redundancy. You have a copy with a different accent, sitting in the same trench, waiting for the same letter.</p>
+
+    <div class="field" style="margin-top:52px"><span class="k">run it</span><span class="rule"></span><span class="v">on your own setup</span></div>
+
+    <div class="tool">
+      <div class="step">
+        <div class="step-label"><b>01</b> &nbsp; name the pair</div>
+        <div class="names">
+          <label>Primary model
+            <input id="primary" type="text" placeholder="e.g. Fable 5" autocomplete="off">
+          </label>
+          <label>Backup model
+            <input id="backup" type="text" placeholder="e.g. Mythos 5" autocomplete="off">
+          </label>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-label"><b>02</b> &nbsp; most likely reason the primary disappears</div>
+        <div class="opts" id="opts">
+          <button class="opt" data-axis="reg"><span class="ot">jurisdiction</span>A government order or export control</button>
+          <button class="opt" data-axis="weak"><span class="ot">model weakness</span>A shared jailbreak, blind spot, or safety pull</button>
+          <button class="opt" data-axis="vendor"><span class="ot">vendor</span>A vendor outage, suspension, or deprecation</button>
+          <button class="opt" data-axis="cloud"><span class="ot">hosting</span>A cloud region or provider outage</button>
+        </div>
+      </div>
+      <div class="step qrow" id="qrow">
+        <div class="step-label"><b>03</b> &nbsp; the diagnostic</div>
+        <div class="q" id="q"></div>
+        <div class="yn">
+          <button id="yes">Yes</button>
+          <button id="no">No</button>
+        </div>
+      </div>
+      <div class="verdict" id="verdict">
+        <div class="vhead" id="vhead"></div>
+        <div class="vsub" id="vsub"></div>
+        <div class="vbody" id="vbody"></div>
+        <div class="vnext" id="vnext"></div>
+      </div>
+    </div>
+
+    <div class="end">
+      Written by Jonas Simonsson.<span class="sep">·</span><a href="/writing">more writing</a><span class="sep">·</span><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">connect on linkedin</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="name">jonas.simonsson</div>
+      <div class="role">IT architect</div>
+    </div>
+    <div class="col">
+      <a href="/writing">writing</a><span class="sep">·</span><a href="/about">about</a><span class="sep">·</span><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">linkedin</a><br>
+      static html on cloudflare pages. no cms, no tracking.<br>
+      set in jetbrains mono and ibm plex sans.<br>
+      simonsson.io
+    </div>
+  </div>
+</footer>
+
+<script>
+  var AX = {
+    reg:   {short:"a government order",
+            q:"Is your backup under the same legal jurisdiction as your primary?",
+            fail:"Same trench. One authority reaches both, so the order that takes the primary takes the backup on the same day. This is the Fable and Mythos case: two models, one directive, the same instant.",
+            pass:"A different jurisdiction means a different authority has to act before the backup is touched. That is genuine independence against a regulatory pull."},
+    weak:  {short:"a shared jailbreak or blind spot",
+            q:"Is your backup behaviourally similar, or from a similar training lineage?",
+            fail:"Same trench. The hard cases are a property of the problem, not the implementation. A behaviourally similar model trips on the same inputs and shares the same classes of jailbreak. Different logo, same blind spot.",
+            pass:"If the difference is real architecture and not just a different vendor logo, the backup is unlikely to share the same blind spots. That is the kind of diversity that actually buys independence."},
+    vendor:{short:"a vendor outage",
+            q:"Is your backup from the same vendor, account, or contract?",
+            fail:"Same trench. A vendor outage, a billing lock, a deprecated model, or a suspended account takes everything under that vendor at once. A second model from the same vendor is not a second vendor.",
+            pass:"A separate vendor on a separate contract survives the first vendor's bad day. This is the one axis most teams actually get right."},
+    cloud: {short:"a cloud region outage",
+            q:"Does your backup serve from the same cloud provider and region?",
+            fail:"Same trench. If both models serve from the same provider and region, the region's outage is both models' outage. The redundancy was never below the model in the first place.",
+            pass:"A different provider, or at least a different region, survives a single host failure. The backup does not sit in the same room as the primary."}
+  };
+  var ORDER = {reg:"jurisdiction", weak:"model weakness", vendor:"vendor", cloud:"hosting"};
+  var state = {axis:null, shares:null};
+  function names(){
+    var p = document.getElementById('primary').value.trim() || "your primary";
+    var b = document.getElementById('backup').value.trim() || "your backup";
+    return {p:p, b:b};
+  }
+  document.querySelectorAll('.opt').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.opt').forEach(function(o){o.classList.remove('sel');});
+      btn.classList.add('sel');
+      state.axis = btn.dataset.axis; state.shares = null;
+      document.getElementById('yes').classList.remove('sel');
+      document.getElementById('no').classList.remove('sel');
+      document.getElementById('q').textContent = AX[state.axis].q;
+      document.getElementById('qrow').classList.add('show');
+      document.getElementById('verdict').classList.remove('show');
+    });
+  });
+  function choose(shares){
+    state.shares = shares;
+    document.getElementById('yes').classList.toggle('sel', shares);
+    document.getElementById('no').classList.toggle('sel', !shares);
+    render();
+  }
+  document.getElementById('yes').addEventListener('click', function(){choose(true);});
+  document.getElementById('no').addEventListener('click', function(){choose(false);});
+  function render(){
+    if(!state.axis || state.shares===null) return;
+    var n = names(), a = AX[state.axis], v = document.getElementById('verdict');
+    v.classList.add('show'); v.classList.toggle('fail', state.shares);
+    if(state.shares){
+      document.getElementById('vhead').textContent = "Not redundancy.";
+      document.getElementById('vsub').textContent = "If " + n.p + " goes down to " + a.short + ", " + n.b + " goes down with it. A copy with a different accent, in the same trench.";
+      document.getElementById('vbody').textContent = a.fail;
+      document.getElementById('vnext').innerHTML = "<b>To make it real:</b> change the axis that actually fails. A backup that does not share this dimension is the only thing that survives it.";
+    } else {
+      document.getElementById('vhead').textContent = "Holds, against this failure.";
+      document.getElementById('vsub').textContent = "If " + n.p + " goes down to " + a.short + ", " + n.b + " should still be standing.";
+      document.getElementById('vbody').textContent = a.pass;
+      var others = Object.keys(ORDER).filter(function(k){return k!==state.axis;}).map(function(k){return ORDER[k];});
+      document.getElementById('vnext').innerHTML = "<b>Still to check:</b> independence on one axis is not independence on the others. Run it again for " + others.join(", ") + ".";
+    }
+  }
+</script>
+</body>
+</html>
