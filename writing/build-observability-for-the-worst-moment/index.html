@@ -6,96 +6,43 @@
 <title>Build observability for the worst moment — Jonas Simonsson</title>
 <meta name="description" content="A wall of green tells you nothing when it matters. Observability should be designed for the moment of pressure, not the moment of calm review.">
 <meta property="og:title" content="Build observability for the worst moment">
-<meta property="og:description" content="A wall of green tells you nothing the minute it matters. The only real test is whether a person can use it under pressure.">
+<meta property="og:description" content="A wall of green tells you nothing the minute it matters. The only real test of observability is whether a person can use it under pressure.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://simonsson.io/writing/build-observability-for-the-worst-moment">
 <meta property="og:image" content="https://simonsson.io/og-build-observability-for-the-worst-moment.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Spline+Sans+Mono:wght@400;500&family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#11100e;--bg-soft:#17150f;--ink:#ece7dc;--ink-dim:#a39c8c;
-    --ink-faint:#6f6a5d;--line:#2c2a23;--accent:#c5703f;--measure:64ch;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{background:var(--bg);color:var(--ink);font-family:"Inter Tight",sans-serif;
-    font-size:18px;line-height:1.7;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  a{color:inherit;text-decoration:none}
-  .wrap{max-width:980px;margin:0 auto;padding:0 32px}
-  header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;
-    background:rgba(17,16,14,.82);backdrop-filter:blur(10px)}
-  .bar{display:flex;align-items:center;justify-content:space-between;height:70px}
-  .mark{font-family:"Spline Sans Mono",monospace;font-size:14px;letter-spacing:.04em;color:var(--ink)}
-  .mark span{color:var(--accent)}
-  nav ul{display:flex;gap:30px;list-style:none}
-  nav a{font-family:"Spline Sans Mono",monospace;font-size:13px;letter-spacing:.02em;
-    color:var(--ink-dim);transition:color .2s}
-  nav a:hover{color:var(--ink)}
-  .article{max-width:var(--measure);margin:0 auto;padding:0 32px}
-  .head{padding:88px 0 0}
-  .tag{font-family:"Spline Sans Mono",monospace;font-size:12.5px;letter-spacing:.1em;
-    text-transform:uppercase;color:var(--accent);margin-bottom:26px}
-  h1{font-family:"Fraunces",serif;font-weight:400;font-size:clamp(2.2rem,5vw,3.3rem);
-    line-height:1.1;letter-spacing:-.015em;margin-bottom:28px}
-  .meta{font-family:"Spline Sans Mono",monospace;font-size:12.5px;color:var(--ink-faint);
-    letter-spacing:.02em;padding-bottom:44px;border-bottom:1px solid var(--line);margin-bottom:52px}
-  .article p{font-size:1.16rem;line-height:1.74;margin-bottom:28px;color:var(--ink)}
-  .article p.lede{font-size:1.34rem;line-height:1.55;color:var(--ink);font-family:"Fraunces",serif;
-    font-weight:400;margin-bottom:40px}
-  .article h2{font-family:"Fraunces",serif;font-weight:500;font-size:1.7rem;line-height:1.2;
-    letter-spacing:-.01em;margin:56px 0 22px}
-  .article strong{font-weight:500}
-  .article em{font-style:italic;color:var(--ink-dim)}
-  .article blockquote{border-left:2px solid var(--accent);padding-left:26px;margin:40px 0;
-    font-family:"Fraunces",serif;font-size:1.4rem;line-height:1.4;color:var(--ink)}
-  .article ul{margin:0 0 28px;padding-left:0;list-style:none}
-  .article ul li{font-size:1.14rem;line-height:1.6;padding:12px 0 12px 28px;position:relative;
-    border-bottom:1px solid var(--line);color:var(--ink)}
-  .article ul li:last-child{border-bottom:none}
-  .article ul li::before{content:"—";position:absolute;left:0;color:var(--accent)}
-  .end{margin:64px 0 0;padding-top:40px;border-top:1px solid var(--line);
-    font-family:"Spline Sans Mono",monospace;font-size:13px;color:var(--ink-faint)}
-  .end a{color:var(--ink-dim);border-bottom:1px solid var(--line);transition:all .2s}
-  .end a:hover{color:var(--accent);border-color:var(--accent)}
-  footer{border-top:1px solid var(--line);padding:56px 0 72px;margin-top:80px}
-  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px;align-items:flex-end}
-  .foot .name{font-family:"Fraunces",serif;font-size:1.5rem}
-  .foot .m{font-family:"Spline Sans Mono",monospace;font-size:12.5px;color:var(--ink-faint);line-height:1.9}
-  .foot a.link{color:var(--ink-dim);border-bottom:1px solid var(--line);transition:all .2s}
-  .foot a.link:hover{color:var(--accent);border-color:var(--accent)}
-  @media(max-width:680px){
-    body{font-size:17px}.wrap{padding:0 22px}.article{padding:0 22px}nav ul{gap:18px}nav a{font-size:12px}
-    .head{padding:60px 0 0}.article p{font-size:1.1rem}.foot{flex-direction:column;align-items:flex-start}
-  }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
 <header>
   <div class="wrap bar">
-    <a href="/" class="mark">jonas<span>.</span>simonsson</a>
+    <a href="/" class="mark">jonas.simonsson<span class="cursor"></span></a>
     <nav>
       <ul>
-        <li><a href="/writing">Writing</a></li>
-        <li><a href="/about">About</a></li>
-        <li><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a href="/writing" class="current">writing</a></li>
+        <li><a href="/about">about</a></li>
+        <li><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">linkedin</a></li>
       </ul>
     </nav>
   </div>
 </header>
 
 <main>
-  <div class="article head">
-    <div class="tag">Observability and problem management</div>
+  <div class="article ahead">
+    <div class="field">
+      <span class="k">essay</span><span class="rule"></span><span class="v">Observability and problem management</span>
+    </div>
     <h1>Build observability for the worst moment</h1>
-    <div class="meta">Jonas Simonsson</div>
+    <!-- FILL IN real publish date and reading time -->
+    <div class="ameta">Jonas Simonsson<span class="sep">/</span>[date]<span class="sep">/</span>[N min]</div>
   </div>
 
   <article class="article">
-    <p class="lede">I have spent a lot of time in rooms full of green, and I have watched what people actually do the moment something goes wrong. Mostly, they do not look at the screens. They open a terminal, message the one person who really understands the system, and start working from memory. The displays that looked like control turn out to be decoration the instant control is needed.</p>
+    <p class="dek">I have spent a lot of time in rooms full of green, and I have watched what people actually do the moment something goes wrong. Mostly, they do not look at the screens. They open a terminal, message the one person who really understands the system, and start working from memory. The displays that looked like control turn out to be decoration the instant control is needed.</p>
 
     <p>That gap is the whole subject. It is easy to build something that looks like visibility during the calm hours, when nobody needs it. It is much harder to build something a person can actually use in the few tense minutes when a decision has to be made and the cost of getting it wrong is real. Most monitoring is built for the first situation and quietly fails the second, and the failure only shows up at the worst possible time.</p>
 
@@ -129,14 +76,14 @@
 
     <p>It changes how you treat history too. The same data that supports a live decision is what lets you learn afterwards, so that the next event of the same kind is recognised in seconds instead of rediscovered from nothing. This is where observability meets problem management. Good observability is what turns an incident from a one-time scramble into something the organisation can learn from. Without it, every incident arrives as if it were the first one, and the same problem keeps coming back wearing a different face.</p>
 
-    <h2>The test</h2>
+    <h2 class="test">The test</h2>
 
     <p>There is a simple test for whether your observability does its job. The next time something breaks, watch where people actually look. If they turn to what you built and it helps them decide, you have decision support. If they ignore it and start digging elsewhere, then what you built was a display, and the real observability still lives in a few people's heads. The goal is to get it out of their heads and into something the whole organisation can use, under pressure, to decide well.</p>
 
     <p>Dashboards are fine. They are the surface. What matters is whether, underneath the surface, you have built something that helps a person answer the question in front of them at the moment it is hardest to answer. That is the entire job. The rest is decoration, and decoration does not survive contact with a bad night.</p>
 
     <div class="end">
-      Written by Jonas Simonsson. &nbsp; <a href="/writing">More writing</a> &nbsp; <a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">Connect on LinkedIn</a>
+      Written by Jonas Simonsson.<span class="sep">·</span><a href="/writing">more writing</a><span class="sep">·</span><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">connect on linkedin</a>
     </div>
   </article>
 </main>
@@ -144,11 +91,13 @@
 <footer>
   <div class="wrap foot">
     <div>
-      <div class="name">Jonas Simonsson</div>
-      <div class="m">IT Architect</div>
+      <div class="name">jonas.simonsson</div>
+      <div class="role">IT architect</div>
     </div>
-    <div class="m">
-      <a href="/writing" class="link">Writing</a> &nbsp; <a href="/about" class="link">About</a> &nbsp; <a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener" class="link">LinkedIn</a><br>
+    <div class="col">
+      <a href="/writing">writing</a><span class="sep">·</span><a href="/about">about</a><span class="sep">·</span><a href="https://www.linkedin.com/in/jonas-simonsson-76347985" target="_blank" rel="noopener">linkedin</a><br>
+      static html on cloudflare pages. no cms, no tracking.<br>
+      set in jetbrains mono and ibm plex sans.<br>
       simonsson.io
     </div>
   </div>
